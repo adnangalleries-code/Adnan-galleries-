@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADNAN GALLERIES — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10100f;--panel:#1a1a18;--ink:#f2efe8;--muted:#aaa69c;--gold:#c6a875;--line:#37352f}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}.wrap{width:min(1000px,92%);margin:auto}header{border-bottom:1px solid var(--line);padding:22px 0}.brand{font:18px 'Playfair Display',serif;letter-spacing:.16em}a{color:var(--gold);text-decoration:none}.top{display:flex;justify-content:space-between;align-items:center;gap:15px}.page{padding:45px 0}.eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}h1{font:42px 'Playfair Display',serif;font-weight:400;margin:8px 0 25px}.panel{background:var(--panel);border:1px solid var(--line);padding:26px;margin:18px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}label{display:block;font-size:11px;color:var(--muted);margin:0 0 7px}input,select{width:100%;padding:13px;background:#10100f;border:1px solid var(--line);color:var(--ink);outline:none}input:focus,select:focus{border-color:var(--gold)}button{background:var(--gold);color:#171510;border:0;padding:13px 18px;cursor:pointer;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:10px}button.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}button.danger{background:#6d3330;color:white}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hint,.status{font-size:12px;line-height:1.7;color:var(--muted)}.status{margin-top:12px}.hidden{display:none!important}.items{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.item{border:1px solid var(--line);padding:10px;min-width:0}.item img,.item video{width:100%;height:150px;object-fit:cover;background:#080808}.item p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.item button{padding:9px;margin-top:4px}.progress{height:5px;background:#333;margin-top:12px}.progress span{display:block;height:100%;width:0;background:var(--gold)}@media(max-width:650px){.grid{grid-template-columns:1fr}.items{grid-template-columns:repeat(2,1fr)}h1{font-size:34px}.panel{padding:18px}}@media(max-width:400px){.items{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="wrap top"><a class="brand" href="index.html">ADNAN GALLERIES</a><a href="index.html">View website ↗</a></div></header>
+<main class="wrap page"><div class="eyebrow">Private workspace</div><h1>Admin Dashboard</h1>
+<div class="panel" id="setup"><b>Connect your website first</b><p class="hint">Add your Supabase Project URL and anon/public key in <code>config.js</code>. Never put a service-role key here.</p></div>
+<div class="panel" id="auth"><h2 style="font:26px 'Playfair Display',serif;font-weight:400">Admin login</h2><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div></div><div class="row" style="margin-top:16px"><button id="login">Sign in</button><button id="logout" class="secondary hidden">Sign out</button></div><div class="status" id="authStatus">Create your admin user in Supabase Authentication first.</div></div>
+<div id="workspace" class="hidden">
+<div class="panel"><h2 style="font:26px 'Playfair Display',serif;font-weight:400">Upload new work</h2><div class="grid"><div><label>Title</label><input id="title" placeholder="e.g. A winter wedding story"></div><div><label>Category</label><select id="category"><option>Wedding</option><option>Pre-Wedding</option><option>Portrait</option><option>Event</option><option>Film</option></select></div></div><div style="margin-top:16px"><label>Choose photo(s) or video(s)</label><input id="files" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple></div><p class="hint">Recommended: JPG/WebP photos, MP4 videos. Large videos may take longer and use storage quota.</p><div class="row"><button id="upload">Upload to website</button><span class="status" id="uploadStatus"></span></div><div class="progress"><span id="bar"></span></div></div>
+<div class="panel"><div class="row" style="justify-content:space-between"><h2 style="font:26px 'Playfair Display',serif;font-weight:400;margin:0">Published media</h2><button id="refresh" class="secondary">Refresh</button></div><div class="items" id="items" style="margin-top:20px"></div></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+let db=null,user=null;
+const $=id=>document.getElementById(id);
+function msg(id,s){$(id).textContent=s}
+if(window.SUPABASE_URL&&window.SUPABASE_ANON_KEY&&!window.SUPABASE_URL.includes('YOUR_')){db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);$('setup').classList.add('hidden');db.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;syncUI()});}
+else {$('workspace').classList.add('hidden');msg('authStatus','Not connected yet. Follow SETUP.md to configure Supabase.');$('login').disabled=true}
+function syncUI(){$('workspace').classList.toggle('hidden',!user);$('logout').classList.toggle('hidden',!user);$('login').classList.toggle('hidden',!!user);if(user){msg('authStatus','Signed in as '+user.email);loadItems()}else msg('authStatus','Please sign in with your admin account.')}
+$('login').onclick=async()=>{msg('authStatus','Signing in…');const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});msg('authStatus',error?error.message:'Signed in.')};
+$('logout').onclick=async()=>{await db.auth.signOut()};
+$('upload').onclick=async()=>{
+ if(!user)return;const files=[...$('files').files];if(!files.length){msg('uploadStatus','Choose at least one file.');return}
+ const btn=$('upload');btn.disabled=true;$('bar').style.width='0%';let done=0;
+ for(const file of files){
+  try{
+   const isVideo=file.type.startsWith('video/');const ext=(file.name.split('.').pop()||'bin').toLowerCase();const path=`${user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+   const {error:upErr}=await db.storage.from('portfolio').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type||undefined});if(upErr)throw upErr;
+   const {data:pub}=db.storage.from('portfolio').getPublicUrl(path);
+   const {error:dbErr}=await db.from('media').insert({title:$('title').value.trim()||file.name,category:$('category').value,type:isVideo?'video':'image',url:pub.publicUrl,storage_path:path,owner_id:user.id});
+   if(dbErr){await db.storage.from('portfolio').remove([path]);throw dbErr}
+   done++;$('bar').style.width=Math.round(done/files.length*100)+'%';msg('uploadStatus',`Uploaded ${done} of ${files.length}`);
+  }catch(e){msg('uploadStatus','Upload error: '+e.message);break}
+ }
+ btn.disabled=false;if(done){$('files').value='';loadItems()}
+};
+async function loadItems(){
+ if(!user)return;const {data,error}=await db.from('media').select('*').order('created_at',{ascending:false});
+ if(error){$('items').textContent=error.message;return}
+ $('items').innerHTML=(data||[]).map(x=>`<div class="item">${x.type==='video'?`<video src="${x.url}" controls></video>`:`<img src="${x.url}" alt="">`}<p><b>${esc(x.title)}</b><br>${esc(x.category)} · ${x.type}</p><button class="danger" data-id="${x.id}" data-path="${encodeURIComponent(x.storage_path)}">Delete</button></div>`).join('')||'<p class="hint">No media uploaded yet.</p>';
+ $('items').querySelectorAll('button').forEach(b=>b.onclick=()=>removeItem(b.dataset.id,decodeURIComponent(b.dataset.path)));
+}
+async function removeItem(id,path){if(!confirm('Delete this item from the website?'))return;const {error:e1}=await db.from('media').delete().eq('id',id);if(e1){alert(e1.message);return}const {error:e2}=await db.storage.from('portfolio').remove([path]);if(e2)alert('Record deleted, but storage cleanup failed: '+e2.message);loadItems()}
+$('refresh').onclick=loadItems;
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script></body></html>

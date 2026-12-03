@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080d13"><title>ADNAN GAMES</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d13;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:12px;gap:9px}
+header{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:950;letter-spacing:.2em;font-size:19px}.sub{font-size:9px;letter-spacing:.28em;color:#c79a53}
+#stage{position:relative;flex:1;min-height:0;border:1px solid #35404a;border-radius:15px;overflow:hidden;background:#101c25}canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.pill{background:#071019d9;border:1px solid #ffffff30;border-radius:9px;padding:7px 10px;font-size:11px}
+.overlay{position:absolute;inset:0;background:#06101ad9;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px}.hidden{display:none!important}.panel{width:min(290px,100%)}.gold{background:linear-gradient(135deg,#e5c17c,#a97834);color:#101010;border:0!important}
+h1{font-size:39px;line-height:.98;font-style:italic;margin:8px 0 12px;letter-spacing:-.04em}.eyebrow{color:#e1b66f;font-size:10px;letter-spacing:.3em}
+button{border:1px solid #ffffff35;border-radius:12px;padding:13px 8px;background:#192832;color:white;font-weight:800;font-size:13px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:8px}.foot{display:flex;justify-content:space-between;color:#87929b;font-size:10px}
+button:active{filter:brightness(1.25);transform:scale(.98)}
+</style></head><body><main id="app">
+<header><div><div class="brand">ADNAN GAMES</div><div class="sub">LUXURY RACING EXPERIENCE</div></div><div class="eyebrow">OFFLINE • V1.0</div></header>
+<section id="stage"><canvas id="game" width="450" height="700"></canvas>
+<div class="hud"><div class="pill">SCORE <b id="score">0</b></div><div class="pill">SPEED <b id="speed">0</b> KM/H</div></div>
+<div id="start" class="overlay"><div class="panel"><div class="eyebrow">ADNAN GAMES PRESENTS</div><h1>LUXURY<br>RACING</h1><p style="color:#c4cbd0;font-size:13px">Dodge traffic. Boost your speed. Own the highway.</p><button id="play" class="gold" style="width:100%;margin-top:12px">START ENGINE ▶</button><p style="font-size:10px;color:#9aa5ad">Touch controls • Endless highway</p></div></div>
+<div id="end" class="overlay hidden"><div class="panel"><div class="eyebrow">RACE FINISHED</div><h1>CRASHED!</h1><p>Final score: <b id="final" style="color:#e5bd77">0</b></p><button id="again" class="gold" style="width:100%">RACE AGAIN ↻</button></div></div>
+</section>
+<div class="controls"><button id="left">◀ LEFT</button><button id="right">RIGHT ▶</button><button id="nitro" class="gold">⚡ NITRO</button></div>
+<div class="foot"><span>◈ NIGHT CITY HIGHWAY</span><span>© ADNAN GAMES</span></div></main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),c=$('game'),g=c.getContext('2d');let active=false,score=0,speed=0,lane=0,cars=[],spawn=0,last=0,nitro=false;
+const W=450,H=700,colors=['#d7d9d9','#6489a1','#a94f42','#b7a16e','#596a78'];
+function drawCar(x,y,s,color,hero=false){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#080a0c';[[-29,-15],[20,-15],[-29,25],[20,25]].forEach(([a,b])=>g.fillRect(a,b,9,22));let grad=g.createLinearGradient(-28,0,28,0);grad.addColorStop(0,'#252b32');grad.addColorStop(.5,color);grad.addColorStop(1,'#171b20');g.fillStyle=grad;g.beginPath();g.moveTo(-24,43);g.lineTo(-29,8);g.lineTo(-22,-31);g.quadraticCurveTo(-19,-44,-10,-45);g.lineTo(10,-45);g.quadraticCurveTo(22,-42,24,-30);g.lineTo(29,8);g.lineTo(24,43);g.closePath();g.fill();g.fillStyle='#102333';g.beginPath();g.moveTo(-18,-13);g.lineTo(-13,-34);g.quadraticCurveTo(0,-40,13,-34);g.lineTo(18,-13);g.closePath();g.fill();g.fillStyle=hero?'#ffdc8a':'#ff5149';g.fillRect(-20,31,10,5);g.fillRect(10,31,10,5);g.restore()}
+function scene(){let sky=g.createLinearGradient(0,0,0,330);sky.addColorStop(0,'#0b1829');sky.addColorStop(.65,'#55475a');sky.addColorStop(1,'#d28d62');g.fillStyle=sky;g.fillRect(0,0,W,H);g.fillStyle='#f1b67d';g.beginPath();g.arc(225,205,39,0,7);g.fill();
+for(let i=0;i<18;i++){let x=i*29-4,h=65+(i*43%120);g.fillStyle=i%2?'#152b38':'#203541';g.fillRect(x,290-h,22,h);g.fillStyle='#e0b47a55';for(let j=0;j<4;j++)g.fillRect(x+5+(j%2)*8,295-h+j*19,3,6)}
+g.fillStyle='#20262b';g.beginPath();g.moveTo(173,275);g.lineTo(277,275);g.lineTo(450,700);g.lineTo(0,700);g.closePath();g.fill();g.strokeStyle='#c9a46c';g.lineWidth=3;g.beginPath();g.moveTo(173,275);g.lineTo(0,700);g.moveTo(277,275);g.lineTo(450,700);g.stroke();
+let off=(score*2.5)%82;for(let y=275+off;y<710;y+=82){let t=(y-275)/425,half=52+170*t;g.fillStyle='#e7d9b7';g.fillRect(225-half/3-2,y,4,Math.max(5,18*t));g.fillRect(225+half/3-2,y,4,Math.max(5,18*t))}
+for(let car of cars){let t=(car.y-275)/425;drawCar(225+car.lane*(18+145*t),car.y,.52+t*.55,car.color)}drawCar(225+lane*87,580,1.12,'#c49a54',true)}
+function start(){cars=[];score=0;speed=100;lane=0;spawn=0;active=true;nitro=false;$('start').classList.add('hidden');$('end').classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function finish(){active=false;$('final').textContent=Math.floor(score);$('end').classList.remove('hidden')}
+function loop(now){if(!active)return;let dt=Math.min((now-last)/16.67,2);last=now;speed=Math.min(230,100+score*.1)*(nitro?1.55:1);score+=dt*(nitro?2.1:1);spawn+=dt;if(spawn>Math.max(24,65-score/110)){spawn=0;cars.push({lane:Math.floor(Math.random()*3)-1,y:280,color:colors[Math.floor(Math.random()*colors.length)]})}cars.forEach(v=>v.y+=dt*(3+speed/65));cars=cars.filter(v=>v.y<760);if(cars.some(v=>v.y>515&&v.y<620&&v.lane===lane)){finish();return}$('score').textContent=Math.floor(score);$('speed').textContent=Math.floor(speed);scene();requestAnimationFrame(loop)}
+function steer(n){if(active)lane=Math.max(-1,Math.min(1,lane+n))}
+$('play').onclick=start;$('again').onclick=start;$('left').onpointerdown=e=>{e.preventDefault();steer(-1)};$('right').onpointerdown=e=>{e.preventDefault();steer(1)};$('nitro').onpointerdown=e=>{e.preventDefault();nitro=true};['pointerup','pointercancel','pointerleave'].forEach(ev=>$('nitro').addEventListener(ev,()=>nitro=false));
+let sx=0;c.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});c.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>25)steer(dx>0?1:-1)},{passive:true});document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')steer(-1);if(e.key==='ArrowRight')steer(1);if(e.code==='Space')nitro=true});document.addEventListener('keyup',e=>{if(e.code==='Space')nitro=false});scene();
+})();
+</script></body></html>
